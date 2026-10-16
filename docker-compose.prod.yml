@@ -1,0 +1,142 @@
+# Production stack (Go API variant), sized for a 1 vCPU / 1 GB VPS by default.
+#
+#   Registry images:  IMAGE_TAG=abc123 docker compose -f docker-compose.prod.yml up -d
+#   Local build:      docker compose -f docker-compose.prod.yml up -d --build
+#
+# For a 2 vCPU / 2 GB box raise the *_MEM limits and PG_* settings — see DEPLOYMENT.md.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-atlas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-atlas}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-128MB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-384MB}
+      - -c
+      - work_mem=${PG_WORK_MEM:-4MB}
+      - -c
+      - maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-64MB}
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS:-30}
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - wal_buffers=4MB
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - max_wal_size=1GB
+      - -c
+      - jit=off
+    shm_size: 128m
+    mem_limit: ${PG_MEM:-384m}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-atlas} -d ${POSTGRES_DB:-atlas}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *logging
+    networks: [internal]
+
+  api:
+    image: ${DOCKER_REGISTRY:-atlas}/api:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    restart: always
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-atlas}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-atlas}
+      DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS:-10}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      AUTH_ALLOW_SIGNUP: ${AUTH_ALLOW_SIGNUP:-false}
+      AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-30}
+      ENABLE_DOCS: ${ENABLE_DOCS:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Go GC target ~80% of the container limit
+      GOMEMLIMIT: ${API_GOMEMLIMIT:-100MiB}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    mem_limit: ${API_MEM:-128m}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/app/api", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+    networks: [internal]
+
+  web:
+    image: ${DOCKER_REGISTRY:-atlas}/web:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    restart: always
+    environment:
+      API_INTERNAL_URL: http://api:3002
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: x-forwarded-host
+      ADDRESS_HEADER: x-forwarded-for
+      XFF_DEPTH: "1"
+      NODE_OPTIONS: --max-old-space-size=${WEB_HEAP_MB:-128}
+    mem_limit: ${WEB_MEM:-192m}
+    depends_on:
+      - api
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+    networks: [internal]
+
+  caddy:
+    image: ${DOCKER_REGISTRY:-atlas}/caddy:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/caddy.Dockerfile
+    restart: always
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      GOMEMLIMIT: ${CADDY_GOMEMLIMIT:-100MiB}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: ${CADDY_MEM:-128m}
+    depends_on:
+      - api
+      - web
+    logging: *logging
+    networks: [internal]
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:
+    driver: bridge

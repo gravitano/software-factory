@@ -1,0 +1,14 @@
+# Benchmark overlay: pins every service to the same CPU core(s) so the stack
+# competes for CPU exactly like on a small VPS. Memory limits come from the
+# profile env (same knobs as production).
+services:
+  postgres:
+    cpuset: ${BENCH_CPUSET:-0}
+  api:
+    cpuset: ${BENCH_CPUSET:-0}
+  web:
+    cpuset: ${BENCH_CPUSET:-0}
+  caddy:
+    cpuset: ${BENCH_CPUSET:-0}
+    ports: !override
+      - "${BENCH_HTTP_PORT:-8080}:80"

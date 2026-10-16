@@ -1,0 +1,124 @@
+stages:
+  - test
+  - build
+  - deploy
+
+variables:
+  DOCKER_REGISTRY: ${CI_REGISTRY}/${CI_PROJECT_PATH}
+  IMAGE_TAG: ${CI_COMMIT_SHORT_SHA}
+
+# =============================================================================
+# Test
+# =============================================================================
+test:api:
+  stage: test
+  image: golang:1
+  services:
+    - name: postgres:18-alpine
+      alias: postgres
+  variables:
+    POSTGRES_PASSWORD: postgres
+    DATABASE_URL: postgres://postgres:postgres@postgres:5432/postgres
+    GOPATH: ${CI_PROJECT_DIR}/.go
+    GOCACHE: ${CI_PROJECT_DIR}/.go-cache
+  cache:
+    key: api-go
+    paths: [.go/pkg/mod, .go-cache]
+  script:
+    - cd apps/api
+    - test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+    - go vet ./...
+    - go test ./...
+
+test:frontend:
+  stage: test
+  image: node:22-alpine
+  cache:
+    key: pnpm-store
+    paths: [.pnpm-store]
+  before_script:
+    - corepack enable && corepack prepare pnpm@10.4.1 --activate
+    - pnpm config set store-dir .pnpm-store
+  script:
+    - pnpm install --frozen-lockfile
+    - pnpm --filter web --filter admin --filter "@workspace/*" check
+    - pnpm --filter web --filter admin build
+
+# =============================================================================
+# Build images (api, web, caddy)
+# =============================================================================
+.build_template: &build_template
+  stage: build
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_BUILDKIT: "1"
+  before_script:
+    - docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
+  script:
+    - docker build
+      --cache-from ${DOCKER_REGISTRY}/${SERVICE}:latest
+      --build-arg BUILDKIT_INLINE_CACHE=1
+      -f docker/${SERVICE}.Dockerfile
+      -t ${DOCKER_REGISTRY}/${SERVICE}:${IMAGE_TAG}
+      -t ${DOCKER_REGISTRY}/${SERVICE}:latest
+      .
+    - docker push ${DOCKER_REGISTRY}/${SERVICE}:${IMAGE_TAG}
+    - docker push ${DOCKER_REGISTRY}/${SERVICE}:latest
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+build:api:
+  <<: *build_template
+  variables: { SERVICE: api, DOCKER_TLS_CERTDIR: "/certs", DOCKER_BUILDKIT: "1" }
+
+build:web:
+  <<: *build_template
+  variables: { SERVICE: web, DOCKER_TLS_CERTDIR: "/certs", DOCKER_BUILDKIT: "1" }
+
+build:caddy:
+  <<: *build_template
+  variables: { SERVICE: caddy, DOCKER_TLS_CERTDIR: "/certs", DOCKER_BUILDKIT: "1" }
+
+# =============================================================================
+# Deploy (manual). Migrations run automatically when the api container starts.
+# =============================================================================
+.deploy_template: &deploy_template
+  stage: deploy
+  image: alpine:latest
+  needs: [build:api, build:web, build:caddy]
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    - echo "${SSH_PRIVATE_KEY}" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H ${TARGET_HOST} >> ~/.ssh/known_hosts
+  script:
+    - scp docker-compose.prod.yml ${DEPLOY_USER}@${TARGET_HOST}:${TARGET_PATH}/
+    - ssh ${DEPLOY_USER}@${TARGET_HOST} "
+        cd ${TARGET_PATH} &&
+        docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY} &&
+        export DOCKER_REGISTRY=${DOCKER_REGISTRY} IMAGE_TAG=${IMAGE_TAG} &&
+        docker compose -f docker-compose.prod.yml pull &&
+        docker compose -f docker-compose.prod.yml up -d --no-build --remove-orphans &&
+        docker image prune -f
+      "
+
+deploy:staging:
+  <<: *deploy_template
+  environment: { name: staging }
+  variables: { TARGET_HOST: ${DEPLOY_HOST}, TARGET_PATH: ${DEPLOY_PATH} }
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+
+deploy:production:
+  <<: *deploy_template
+  environment: { name: production }
+  variables: { TARGET_HOST: ${DEPLOY_HOST_PROD}, TARGET_PATH: ${DEPLOY_PATH_PROD} }
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: manual

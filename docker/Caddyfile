@@ -1,0 +1,42 @@
+# Atlas edge. SITE_ADDRESS: "example.com" for automatic HTTPS, ":80" for plain HTTP.
+{
+	admin off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+
+	# REST API (Rust)
+	handle /api/* {
+		reverse_proxy api:3002
+	}
+
+	# Admin SPA (static files, client-side routing fallback)
+	redir /admin /admin/ 308
+	handle_path /admin/* {
+		root * /srv/admin
+		@immutable path /_app/immutable/*
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+		@html not path /_app/*
+		header @html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	# Public web (SvelteKit SSR)
+	handle {
+		reverse_proxy web:3000
+	}
+}

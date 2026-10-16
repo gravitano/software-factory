@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Theme: apply before first paint (no flash) and handle every
+      // [data-theme-toggle] click. Works with or without client-side JS.
+      ;(function () {
+        var root = document.documentElement
+        function apply(dark) {
+          root.classList.toggle("dark", dark)
+          root.style.colorScheme = dark ? "dark" : "light"
+        }
+        try {
+          var stored = localStorage.getItem("theme")
+          apply(stored ? stored === "dark" : matchMedia("(prefers-color-scheme: dark)").matches)
+        } catch (e) {}
+        document.addEventListener("click", function (event) {
+          var target = event.target
+          if (!(target instanceof Element) || !target.closest("[data-theme-toggle]")) return
+          var dark = !root.classList.contains("dark")
+          apply(dark)
+          try {
+            localStorage.setItem("theme", dark ? "dark" : "light")
+          } catch (e) {}
+        })
+      })()
+    </script>
+    %sveltekit.head%
+  </head>
+  <body>
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

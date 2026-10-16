@@ -1,0 +1,23 @@
+# Dependencies & build outputs
+**/node_modules
+**/.svelte-kit
+**/build
+**/target
+**/.turbo
+
+# VCS / editor / OS
+.git
+.github
+.vscode
+.idea
+**/.DS_Store
+
+# Env files (inject at runtime)
+**/.env
+**/.env.*
+
+# Docs & compose (docker/ is needed for the Caddyfile)
+docs/
+bench/
+*.md
+docker-compose*.yml
