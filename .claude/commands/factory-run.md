@@ -19,9 +19,11 @@ Input: $ARGUMENTS
 - Brief kosong atau kurang jelas: tanyakan user sebelum lanjut.
 
 ## 1. Stage
+Sebelum memanggil subagent, set baris stage di `STATE.md` menjadi `running` (untuk stage paralel, set keduanya). Saat menunggu persetujuan user set `gate`; saat loop perbaikan set `fix`; saat eskalasi set `blocked`. Papan kanban lokal membaca nilai ini.
+
 Untuk tiap stage panggil subagent dengan prompt berisi: slug, path artefak input yang harus dibaca, path artefak output, dan daftar AC-ID (untuk dev/QA). Setelah subagent selesai:
 1. Verifikasi file output ada dan header sesuai ARTIFACTS.md (jika tidak, minta subagent memperbaiki).
-2. Update `STATE.md`.
+2. Update `STATE.md` (status `done`, commit sha).
 3. Commit: `git add -A && git commit -m "<type>(<slug>): stage NN <stage>"` (type: `docs` untuk stage 01, 02, 10; `feat` untuk 03/04/05; `test` untuk 06; `docs` untuk 07/08; `chore` untuk 09).
 
 Urutan:

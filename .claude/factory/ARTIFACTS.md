@@ -55,7 +55,13 @@ contract: open | locked
 fix_iteration: 0                # maks 3
 ---
 ```
-Diikuti tabel `| Stage | Agent | Status | Commit | Catatan |` untuk stage 00–10.
+Diikuti tabel `| Stage | Agent | Status | Commit | Catatan |` untuk stage 00–10 (baris diawali nomor stage, mis. `04 backend`).
+
+Nilai kolom Status (dibaca papan kanban `board.mjs`): `pending | running | gate | fix | blocked | done`.
+- `running`: orchestrator menulisnya SEBELUM memanggil agent.
+- `gate`: menunggu persetujuan user (Gate A/B).
+- `fix`: sedang di loop perbaikan.
+- `blocked`: butuh eskalasi.
 
 ## Aturan umum
 - Artefak berbahasa Indonesia; kode, identifier, dan nama file berbahasa Inggris.

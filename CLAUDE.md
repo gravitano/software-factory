@@ -158,7 +158,7 @@ Intake → product-analyst → [Gate A: PRD] → architect → [Gate B: desain +
   → (loop perbaikan ≤ 3x) → devops → tech-writer
 ```
 
-- Jalankan: `/factory-run <brief>` (lanjutkan: `/factory-run --resume <slug>`). Progres: `/factory-status`. Hanya review diff saat ini: `/factory-review`.
+- Jalankan: `/factory-run <brief>` (lanjutkan: `/factory-run --resume <slug>`). Progres: `/factory-status`, atau papan kanban lokal: `node .claude/factory/board.mjs --serve` lalu buka http://localhost:4747 (snapshot HTML tanpa server: tanpa `--serve`, menulis `docs/factory/board.html`). Hanya review diff saat ini: `/factory-review`.
 - Agent ada di `.claude/agents/`; format artefak di `.claude/factory/ARTIFACTS.md`.
 - Setiap stage menulis `docs/factory/<slug>/NN-<stage>.md`; stage berikutnya membaca artefak itu, bukan chat. Status ada di `STATE.md`.
 - Kontrak API (`02-contract.yaml`) terkunci setelah Gate B. Perubahan = *Contract change request* dan eskalasi ke user.
