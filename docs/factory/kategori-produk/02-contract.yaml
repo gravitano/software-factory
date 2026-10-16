@@ -1,0 +1,378 @@
+# slug: kategori-produk
+# stage: 02-design (contract)
+# agent: architect
+# status: draft
+# inputs: [01-prd.md]
+#
+# Kontrak target fitur kategori produk. Nama schema = nama tipe Go di huma
+# (apps/api/internal/categories/model.go) dan menjadi tipe frontend
+# (@workspace/api-client). Dikunci setelah Gate B.
+#
+# Catatan pembanding dengan OpenAPI hasil huma (`pnpm gen:api`):
+# - Ekstensi `x-ac`, `x-group`, `x-clamp-max` adalah anotasi desain; tidak wajib
+#   muncul di spec hasil huma dan diabaikan saat contract check.
+# - huma memetakan uint32 ke `integer` format `int32`; yang mengikat adalah nama
+#   schema, nama/tipe field, required, path, method, status code, dan
+#   minimum/default parameter.
+openapi: 3.1.0
+info:
+  title: Atlas API - Kategori Produk
+  version: 0.1.0
+  description: >
+    Kategori produk: CRUD admin (grup `/api/admin`, sesi wajib) dan listing
+    publik (tanpa sesi). Semua error berbentuk `{ error, statusCode }`. Semua
+    list memakai paginasi `{ data, total, page, limit }` dengan `limit` default
+    20 dan di-clamp ke maksimum 100.
+
+tags:
+  - name: Categories
+    description: Listing kategori publik
+  - name: Admin
+    description: Admin endpoints (session required)
+
+paths:
+  /api/categories:
+    get:
+      operationId: list-categories
+      summary: List categories (public)
+      description: >
+        Tidak membaca sesi. Urutan: `lower(name)` naik lalu `id` naik (A5).
+        Item hanya memuat `id` dan `name`.
+      tags: [Categories]
+      x-group: public
+      x-ac: [AC-05.1, AC-05.2, AC-05.3, AC-05.4, AC-04.1]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicCategoryList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/admin/categories:
+    get:
+      operationId: admin-list-categories
+      summary: List categories (admin)
+      description: Urutan `lower(name)` naik lalu `id` naik (A5).
+      tags: [Admin]
+      x-group: admin
+      x-ac: [AC-01.1, AC-01.2, AC-01.3, AC-01.4, AC-01.5, AC-02.1, AC-02.2, AC-02.5, AC-02.9, AC-04.1]
+      security:
+        - atlas_session: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: admin-create-category
+      summary: Create a category
+      description: >
+        `name` di-trim lalu harus 1-100 karakter. Nama unik tanpa membedakan
+        huruf besar/kecil; duplikat menghasilkan 409 (dijamin unique index,
+        aman untuk request bersamaan).
+      tags: [Admin]
+      x-group: admin
+      x-ac: [AC-02.1, AC-02.2, AC-02.3, AC-02.4, AC-02.5, AC-02.9]
+      security:
+        - atlas_session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategory"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+
+  /api/admin/categories/{id}:
+    parameters:
+      - $ref: "#/components/parameters/CategoryId"
+    get:
+      operationId: admin-get-category
+      summary: Get a category
+      tags: [Admin]
+      x-group: admin
+      x-ac: [AC-03.1, AC-03.2, AC-03.3, AC-03.5, AC-04.1]
+      security:
+        - atlas_session: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: admin-update-category
+      summary: Update a category
+      description: >
+        Penggantian penuh (satu-satunya field yang bisa diubah adalah `name`,
+        wajib). `name` di-trim lalu 1-100 karakter. Ganti ke nama kategori lain
+        (case-insensitive) menghasilkan 409; ganti ke nama sendiri dengan
+        kapitalisasi lain diizinkan. `updatedAt` diperbarui, `createdAt` tetap.
+      tags: [Admin]
+      x-group: admin
+      x-ac: [AC-03.2, AC-03.3, AC-03.4, AC-03.5, AC-03.8, AC-03.9]
+      security:
+        - atlas_session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCategory"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+    delete:
+      operationId: admin-delete-category
+      summary: Delete a category (hard delete)
+      tags: [Admin]
+      x-group: admin
+      x-ac: [AC-03.2, AC-04.1, AC-04.2, AC-04.3]
+      security:
+        - atlas_session: []
+      responses:
+        "204":
+          description: No Content
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    atlas_session:
+      type: apiKey
+      in: cookie
+      name: atlas_session
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Nomor halaman, mulai 1. Nilai < 1 atau bukan bilangan bulat = 400. Halaman di luar jangkauan = 200 dengan `data` kosong.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Item per halaman. Nilai < 1 atau bukan bilangan bulat = 400. Nilai > 100 di-clamp ke 100 (bukan 400).
+      x-clamp-max: 100
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 20
+    CategoryId:
+      name: id
+      in: path
+      required: true
+      description: UUID kategori. Bukan UUID = 400.
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Validasi gagal, JSON rusak, query param tidak valid, atau id bukan UUID
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example: { error: "name: must be 1-100 characters", statusCode: 400 }
+    Unauthorized:
+      description: Sesi tidak ada, tidak valid, atau kedaluwarsa
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example: { error: "Not authenticated", statusCode: 401 }
+    NotFound:
+      description: Kategori tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example: { error: "Category not found", statusCode: 404 }
+    Conflict:
+      description: Nama kategori sudah dipakai (case-insensitive, setelah trim)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example: { error: "Category name already exists", statusCode: 409 }
+    UnsupportedMediaType:
+      description: Body dengan Content-Type selain application/json (middleware httpx)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example: { error: "Content-Type must be application/json", statusCode: 415 }
+
+  schemas:
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [error, statusCode]
+      properties:
+        error:
+          type: string
+          examples: ["Not found"]
+        statusCode:
+          type: integer
+          format: int64
+          examples: [404]
+
+    Category:
+      type: object
+      additionalProperties: false
+      required: [id, name, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUID v7, dibuat di API
+        name:
+          type: string
+          description: Sudah di-trim, 1-100 karakter
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PublicCategory:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    CategoryList:
+      type: object
+      additionalProperties: false
+      required: [data, total, page, limit]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+        total:
+          type: integer
+          format: int64
+          minimum: 0
+        page:
+          type: integer
+          format: int32
+          minimum: 1
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          description: Limit efektif setelah clamp
+
+    PublicCategoryList:
+      type: object
+      additionalProperties: false
+      required: [data, total, page, limit]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicCategory"
+        total:
+          type: integer
+          format: int64
+          minimum: 0
+        page:
+          type: integer
+          format: int32
+          minimum: 1
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          description: Limit efektif setelah clamp
+
+    CreateCategory:
+      type: object
+      description: Field tak dikenal diabaikan (pola repo, `additionalProperties` tidak di-set).
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Di-trim di server; setelah trim harus 1-100 karakter. Tidak ada minLength/maxLength di schema karena batas berlaku setelah trim.
+          examples: ["Elektronik"]
+
+    UpdateCategory:
+      type: object
+      description: Penggantian penuh untuk PUT. Field tak dikenal diabaikan.
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Di-trim di server; setelah trim harus 1-100 karakter.
+          examples: ["Elektronik & Gadget"]
