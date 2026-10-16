@@ -143,3 +143,43 @@ Caddy is the only exposed service. It routes `/api/*` to the API, `/admin/*`
 to static files and everything else to web. Everything is same-origin, so
 there is no CORS. Memory limits and Postgres tuning live in
 `docker-compose.prod.yml`, sized through `.env` (see `DEPLOYMENT.md`).
+
+---
+
+# Software Factory
+
+Tim subagent yang mengubah satu brief fitur menjadi kode yang teruji, direview, dan terdokumentasi di atas stack di atas. **Orchestrator = sesi utama**; subagent tidak memanggil subagent lain.
+
+## Pipeline
+
+```
+Intake → product-analyst → [Gate A: PRD] → architect → [Gate B: desain + kontrak] → db-designer
+  → backend-dev ‖ frontend-dev → qa-engineer → code-reviewer ‖ security-auditor
+  → (loop perbaikan ≤ 3x) → devops → tech-writer
+```
+
+- Jalankan: `/factory-run <brief>` (lanjutkan: `/factory-run --resume <slug>`). Progres: `/factory-status`. Hanya review diff saat ini: `/factory-review`.
+- Agent ada di `.claude/agents/`; format artefak di `.claude/factory/ARTIFACTS.md`.
+- Setiap stage menulis `docs/factory/<slug>/NN-<stage>.md`; stage berikutnya membaca artefak itu, bukan chat. Status ada di `STATE.md`.
+- Kontrak API (`02-contract.yaml`) terkunci setelah Gate B. Perubahan = *Contract change request* dan eskalasi ke user.
+- Temuan `critical`/`high` dari QA/review/security kembali ke dev agent, maksimal 3 iterasi, lalu eskalasi ke user.
+
+## Aturan kerja
+- Branch `feature/<slug>`. Commit per stage oleh orchestrator, Conventional Commits: `<type>(<slug>): stage NN <stage>`. **Jangan push, merge, atau edit langsung di `main`/`master`.**
+- Jangan membaca/mengedit `.env` (template `.env.example` dan `.env.server` boleh). Hook di `.claude/hooks/` menegakkan ini.
+- Subagent tidak memperluas scope di luar acceptance criteria; ide tambahan masuk "Out-of-scope notes".
+- Konvensi teknis memakai section di atas ("API (Go) conventions", "Frontend conventions", "Adding a feature"). Jangan membuat konvensi paralel.
+- Dependency baru wajib dijustifikasi terhadap budget 1 vCPU / 1 GB.
+- Pembagian tulis saat paralel: backend hanya `apps/api/**`; frontend hanya `apps/web/**`, `apps/admin/**`, `packages/ui/**`; infra hanya devops. `pnpm gen:api` final dijalankan orchestrator.
+
+## Definition of Done
+- [ ] Setiap AC punya test yang lulus (nama test memuat AC-ID).
+- [ ] `go test ./...` hijau; `pnpm check` bersih (gofmt, go vet, staticcheck, svelte-check).
+- [ ] `pnpm gen:api` tidak menghasilkan diff, dan OpenAPI hasil huma sesuai `02-contract.yaml`.
+- [ ] Tidak ada temuan `critical`/`high` terbuka di `06-qa.md`, `07-review.md`, `08-security.md`.
+- [ ] `docs/API.md`, `docs/features/<FEATURE>.md`, dan `CHANGELOG.md` ter-update.
+- [ ] Artefak 00–10 lengkap, `STATE.md` mutakhir, migration reversible.
+- [ ] Tidak ada dependency baru tanpa justifikasi tertulis.
+
+## Catatan
+- `docs/STACK-DECISION.md` memilih Rust untuk backend; repo ini memakai varian Go (starter `go-sveltekit`). Lihat ADR bila berubah.
