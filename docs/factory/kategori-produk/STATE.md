@@ -1,0 +1,21 @@
+---
+slug: kategori-produk
+branch: feature/kategori-produk
+gate_a: pending
+gate_b: pending
+contract: open
+fix_iteration: 0
+---
+| Stage | Agent | Status | Commit | Catatan |
+|---|---|---|---|---|
+| 00 intake | orchestrator | done | | |
+| 01 prd | product-analyst | running | | |
+| 02 design | architect | pending | | |
+| 03 db | db-designer | pending | | |
+| 04 backend | backend-dev | pending | | |
+| 05 frontend | frontend-dev | pending | | |
+| 06 qa | qa-engineer | pending | | |
+| 07 review | code-reviewer | pending | | |
+| 08 security | security-auditor | pending | | |
+| 09 devops | devops | pending | | |
+| 10 docs | tech-writer | pending | | |
