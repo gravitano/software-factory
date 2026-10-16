@@ -8,8 +8,8 @@ fix_iteration: 0
 ---
 | Stage | Agent | Status | Commit | Catatan |
 |---|---|---|---|---|
-| 00 intake | orchestrator | done | | |
-| 01 prd | product-analyst | running | | |
+| 00 intake | orchestrator | done | 0924c44 | |
+| 01 prd | product-analyst | gate | | |
 | 02 design | architect | pending | | |
 | 03 db | db-designer | pending | | |
 | 04 backend | backend-dev | pending | | |
