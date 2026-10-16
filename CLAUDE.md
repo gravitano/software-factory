@@ -170,7 +170,7 @@ Intake → product-analyst → [Gate A: PRD] → architect → [Gate B: desain +
 - Subagent tidak memperluas scope di luar acceptance criteria; ide tambahan masuk "Out-of-scope notes".
 - Konvensi teknis memakai section di atas ("API (Go) conventions", "Frontend conventions", "Adding a feature"). Jangan membuat konvensi paralel.
 - Dependency baru wajib dijustifikasi terhadap budget 1 vCPU / 1 GB.
-- Pembagian tulis saat paralel: backend hanya `apps/api/**`; frontend hanya `apps/web/**`, `apps/admin/**`, `packages/ui/**`; infra hanya devops. `pnpm gen:api` final dijalankan orchestrator.
+- Pembagian tulis saat paralel: backend hanya `apps/api/**`; frontend hanya `apps/web/**`, `apps/admin/**`, `packages/ui/**`, `packages/api-client/**` (hanya `types.ts`/`client.ts`; `schema.d.ts` hasil generate); infra hanya devops. `pnpm gen:api` final dijalankan orchestrator.
 
 ## Definition of Done
 - [ ] Setiap AC punya test yang lulus (nama test memuat AC-ID).
