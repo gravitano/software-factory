@@ -48,4 +48,4 @@ Setelah 3 iterasi masih ada temuan high/critical → STOP dan eskalasi: tampilka
 - Ringkasan akhir: daftar commit, hasil test, temuan terbuka (termasuk medium/low), dan langkah manual untuk user (push dan buat MR sendiri).
 
 ## Larangan
-Jangan `git push` atau `merge`. Jangan membaca/mengedit `.env`. Jangan memperluas scope di luar acceptance criteria yang disetujui. Jangan menambah dependency tanpa justifikasi. Jangan melewati Gate A/B.
+Jangan `git push` atau `merge` (hook mengizinkan push ke branch kerja, tapi pipeline tidak mendorong tanpa diminta user). Jangan membaca/mengedit `.env`. Jangan memperluas scope di luar acceptance criteria yang disetujui. Jangan menambah dependency tanpa justifikasi. Jangan melewati Gate A/B.

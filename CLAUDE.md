@@ -165,7 +165,7 @@ Intake → product-analyst → [Gate A: PRD] → architect → [Gate B: desain +
 - Temuan `critical`/`high` dari QA/review/security kembali ke dev agent, maksimal 3 iterasi, lalu eskalasi ke user.
 
 ## Aturan kerja
-- Branch `feature/<slug>`. Commit per stage oleh orchestrator, Conventional Commits: `<type>(<slug>): stage NN <stage>`. **Jangan push, merge, atau edit langsung di `main`/`master`.**
+- Branch `feature/<slug>`. Commit per stage oleh orchestrator, Conventional Commits: `<type>(<slug>): stage NN <stage>`. **Jangan merge, dan jangan push/edit/commit langsung ke `main`/`master`.** Hook mengizinkan `git push` biasa ke branch kerja (tanpa `--force`, `--all`, `--mirror`, `--delete`); pipeline `/factory-run` tetap TIDAK boleh push sendiri, push hanya atas permintaan user.
 - Jangan membaca/mengedit `.env` (template `.env.example` dan `.env.server` boleh). Hook di `.claude/hooks/` menegakkan ini.
 - Subagent tidak memperluas scope di luar acceptance criteria; ide tambahan masuk "Out-of-scope notes".
 - Konvensi teknis memakai section di atas ("API (Go) conventions", "Frontend conventions", "Adding a feature"). Jangan membuat konvensi paralel.
