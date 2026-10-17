@@ -1,12 +1,16 @@
-# Atlas Starter — Go + SvelteKit
+# Software Factory — Go + SvelteKit
 
-Empty full-stack starter kit tuned for **speed and resource efficiency**. It
-runs comfortably on a **1 vCPU / 1 GB** VPS; **2 vCPU / 2 GB** is recommended.
+A team of [Claude Code](https://claude.com/claude-code) subagents that turns one
+feature brief into tested, reviewed and documented code. It runs on the
+**Atlas Stack**: Go API + SvelteKit web/admin + PostgreSQL, tuned for **speed
+and resource efficiency** (comfortable on a **1 vCPU / 1 GB** VPS; **2 vCPU /
+2 GB** recommended). See [Software Factory](#software-factory) below to run it.
 
-What's included: session auth (admin sign-in, optional sign-up), an empty
-SSR public site, an empty admin SPA behind the login, shared UI components,
-a typed API client generated from OpenAPI, the production Docker/Caddy stack
-and the benchmark harness. No domain features — start with
+The application underneath is the empty Atlas starter: session auth (admin
+sign-in, optional sign-up), an empty SSR public site, an empty admin SPA behind
+the login, shared UI components, a typed API client generated from OpenAPI, the
+production Docker/Caddy stack and the benchmark harness. No domain features
+yet — they are added by factory runs, or by hand following
 [docs/features/ADDING-A-FEATURE.md](docs/features/ADDING-A-FEATURE.md).
 
 | Part     | Stack                                                            |
@@ -17,8 +21,8 @@ and the benchmark harness. No domain features — start with
 | Edge     | Caddy (HTTPS, compression, single origin)                        |
 | Monorepo | pnpm workspaces + Turborepo                                      |
 
-> This is `starter/go-sveltekit`. The same stack with a full sample products
-> feature (public catalog + admin CRUD) lives on `variant/go-sveltekit`.
+> The base app was imported from Atlas `starter/go-sveltekit`. The same stack
+> with a full sample products feature lives on Atlas `variant/go-sveltekit`.
 > Rationale: [docs/STACK-DECISION.md](docs/STACK-DECISION.md).
 
 ## Requirements
