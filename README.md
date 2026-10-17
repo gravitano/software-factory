@@ -92,8 +92,8 @@ claude                                                  # start Claude Code in t
 Watch progress on a local kanban board (no dependencies):
 
 ```bash
-node .claude/factory/board.mjs --serve   # http://localhost:4747, refreshes every 3 s
-node .claude/factory/board.mjs           # or write a static docs/factory/board.html
+make board        # http://localhost:4747, refreshes every 3 s (BOARD_PORT=… to change)
+make board-html   # or write a static docs/factory/board.html
 ```
 
 Rules the hooks in `.claude/hooks/` enforce: no edits to `.env*` (templates

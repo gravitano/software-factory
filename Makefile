@@ -121,6 +121,18 @@ bench: ## Simulated-VPS benchmark (PROFILE=1c1g|2c2g); needs `make prod-build`
 	bench/stack.sh $(PROFILE)
 	bench/run.sh $(PROFILE); status=$$?; bench/stack.sh down; exit $$status
 
+# ── Software Factory ──────────────────────────────────────────────────────
+
+BOARD_PORT ?= 4747
+
+.PHONY: board
+board: ## Live kanban of factory runs on http://localhost:4747 (override: BOARD_PORT=…)
+	node .claude/factory/board.mjs --serve $(BOARD_PORT)
+
+.PHONY: board-html
+board-html: ## Write a static snapshot to docs/factory/board.html
+	node .claude/factory/board.mjs
+
 # ── Cleanup ───────────────────────────────────────────────────────────────
 
 .PHONY: clean
