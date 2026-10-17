@@ -46,3 +46,4 @@ target/
 bench/results/**/*.json
 bench/results/**/*.stats
 bench/results/**/*.tsv
+docs/factory/board.html
